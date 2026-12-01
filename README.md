@@ -6,6 +6,7 @@ Each sample runs against **Azure Cosmos DB**, **Amazon DynamoDB**, or **Google C
 | Sample | Description | Port | Guide |
 |--------|-------------|------|-------|
 | **Portable CRUD + Query** | Minimal end-to-end CRUD and query sample | — | [below](#portable-crud--query-sample) |
+| **Complex POJO serialization** | Direct Jackson mapping, visible inputs, live-only Cosmos/Dynamo CRUD + query against pinned SDK PR | — | [README-serialization.md](README-serialization.md) |
 | **Change Feed (one-shot)** | Writer + consumer demo showing CREATE / UPDATE / DELETE events | — | [below](#change-feed-samples) |
 | **Change Feed Watcher** | Long-running consumer that prints events as you add/edit/delete items in the portal | — | [below](#change-feed-samples) |
 | **Risk Analysis Platform** | Multi-tenant portfolio risk analytics with executive dashboard | `8090` | [README-risk-platform.md](README-risk-platform.md) |
@@ -23,14 +24,36 @@ java -version   # must be 17 or later
 
 ### 2 — Build this project
 
-SDK dependencies are pulled from Maven Central by default — no extra setup needed.
+This branch targets the pinned prerelease serialization SDK. Build that exact SDK
+and all samples using the [pinned build procedure](README-serialization.md#build-the-exact-sdk-and-sample-windows-powershell):
 
-```bash
+```powershell
 # In this repo root
-mvn compile
+.\scripts\build-serialization-sample.ps1
 ```
 
-> **Developing the SDK itself?** See [SDK Version](#sdk-version) below for how to point the build at a locally-built SDK via a git-ignored override file.
+For subsequent Maven commands in this guide, use
+`"-Dmaven.repo.local=$PWD/.local/m2-ef339fb6529a1b367987bff0b4884c4127708fd9"`
+to select the installed artifacts. Account configuration remains external to the
+JAR; use the JAR-plus-resources classpath shown in the pinned guide.
+
+The `serialization-pr` profile is active by default.
+The **complex POJO** sample follows the procedure in [its guide](README-serialization.md).
+Its code is in `src/main/java/com/multiclouddb/samples/serialization/`, alongside the
+other samples; its input JSON is the `ORDER_JSON` text block at the top of `ComplexPojoSample.java`.
+The older released-SDK compatibility mode is no longer included.
+The profile compiles all existing samples with
+the new Map/cursor API, but packages only static UI assets and safe logging configuration;
+existing classpath-based app configurations are not included.
+Its primary-key setup script writes
+`src/main/resources/serialization-cosmos-cloud.properties` alongside the existing
+configs. It uses the shared `ConfigLoader`; add the resources directory after the
+JAR on the runtime classpath (`"$jar;src/main/resources"` on Windows). The filled
+serialization configs remain **gitignored and excluded from the JAR**.
+See [Cosmos setup](README-serialization.md#cosmos-live-powershell).
+Each POJO run creates a dedicated database/table using a UUID suffix. After the run,
+use the [separate cleanup script](README-serialization.md#delete-this-runs-resources-separate-script)
+to remove that exact resource; exiting the app deletes documents, not the database/table.
 
 ---
 
@@ -407,32 +430,23 @@ multiclouddb-samples/
 
 ## SDK Version
 
-This project depends on **Multicloud DB SDK `0.1.0-beta.2`** ([Maven Central](https://search.maven.org/artifact/com.microsoft.multiclouddb/multiclouddb-api)).
+This branch targets SDK commit `ef339fb6529a1b367987bff0b4884c4127708fd9`:
+API/Cosmos/Dynamo `0.1.0-beta.2-SNAPSHOT` and Spanner `0.1.0-beta.1-SNAPSHOT`.
+The [build script](scripts/build-serialization-sample.ps1) installs these artifacts
+into an isolated repository. The change-feed samples use application JSON callbacks
+and no longer include a helper for older released cursor signatures.
 
 ### Upgrading
 
-To pick up a newer released version, bump the `multiclouddb-*.version` properties in `pom.xml`.
+Do not merge until the next SDK release is available. Upgrading requires checking
+API compatibility and aligning the build pin, dependency versions and documentation.
 
 ### Testing against a locally-built SDK
 
-When developing the SDK itself, you can point this project at a locally-installed build without modifying `pom.xml`:
-
-```bash
-# 1. Build & install the SDK locally
-cd <multiclouddb-sdk-for-java>
-mvn clean install -DskipTests
-
-# 2. Activate the override in this repo
-cp .mvn/maven.config.example .mvn/maven.config
-
-# 3. Edit .mvn/maven.config to match the version you just installed
-#    (defaults to 0.2.0-SNAPSHOT in the template)
-
-# 4. Build as usual — Maven picks up .mvn/maven.config automatically
-mvn compile
-```
-
-`.mvn/maven.config` is git-ignored, so per-developer overrides never leak into commits.
+Use the pinned build procedure for reproducible results. A separately reviewed SDK
+revision requires a fresh provenance build; selecting another SNAPSHOT version
+alone does not establish compatibility. The pinned script refuses local
+`.mvn/maven.config` overrides rather than silently using different artifacts.
 
 ---
 

@@ -5,6 +5,8 @@ package com.multiclouddb.samples.changefeed;
 
 import com.multiclouddb.samples.ConfigLoader;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.multiclouddb.api.Capability;
 import com.multiclouddb.api.CapabilitySet;
 import com.multiclouddb.api.MulticloudDbClient;
@@ -19,6 +21,7 @@ import com.multiclouddb.api.changefeed.ChangeFeedPage;
 import com.multiclouddb.api.changefeed.CursorExpiredException;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -69,7 +72,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  *   multiclouddb.provider=cosmos
  *   multiclouddb.connection.endpoint=https://&lt;account&gt;.documents.azure.com:443/
  *   multiclouddb.connection.key=&lt;primary-master-key&gt;
- *   multiclouddb.connection.connectionMode=gateway
  *   multiclouddb.database=multiclouddb-sdk-for-java-changefeed
  *
  *   # Extended retention opt-in:
@@ -97,6 +99,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class ChangeFeedExtendedRetentionSample {
 
+    private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final String DEFAULT_CONFIG = "change-feed-cosmos-cloud.properties";
     private static final String DEFAULT_DATABASE = "multiclouddb_samples";
     private static final String DEFAULT_COLLECTION = "retention_demo";
@@ -361,7 +364,13 @@ public class ChangeFeedExtendedRetentionSample {
         for (int i = 1; i < lines.size(); i++) {
             String token = lines.get(i).trim();
             if (!token.isEmpty()) {
-                savedCursors.add(ChangeFeedCursor.fromToken(token));
+                savedCursors.add(ChangeFeedCursor.fromToken(token, (json, type) -> {
+                    try {
+                        return MAPPER.readValue(json, type);
+                    } catch (JsonProcessingException failure) {
+                        throw new UncheckedIOException("Could not deserialize change-feed cursor", failure);
+                    }
+                }));
             }
         }
         System.out.println("  Loaded " + savedCursors.size() + " saved cursor(s)");
@@ -504,7 +513,13 @@ public class ChangeFeedExtendedRetentionSample {
                             Thread.sleep(250);
                         }
                     }
-                    finalTokens[cursorIndex] = cursor.toToken();
+                    finalTokens[cursorIndex] = cursor.toToken(value -> {
+                        try {
+                            return MAPPER.writeValueAsString(value);
+                        } catch (JsonProcessingException failure) {
+                            throw new UncheckedIOException("Could not serialize change-feed cursor", failure);
+                        }
+                    });
                 } catch (CursorExpiredException ce) {
                     synchronized (threadException) {
                         if (threadException[0] == null) {

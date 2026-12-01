@@ -15,9 +15,9 @@
         Runs against Azure Cosmos DB, Amazon DynamoDB, or Google Cloud Spanner by changing
         a single properties file.
 
-        SDK dependencies are resolved from Maven Central by default. To test against a
-        locally-built SDK instead, copy .mvn/maven.config.example to .mvn/maven.config
-        and set the version overrides there (the file is git-ignored).
+        These samples target the pinned prerelease serialization SDK.
+        Run scripts/build-serialization-sample.ps1 to install the exact SDK
+        artifacts into an isolated repository and build the samples.
     </description>
     <url>https://github.com/allenkim0129/multiclouddb-samples</url>
 
@@ -38,34 +38,28 @@
         <!--
             Multicloud DB SDK versions.
 
-            Defaults track the latest version published to Maven Central
-            (https://search.maven.org/artifact/com.microsoft.multiclouddb/multiclouddb-api).
-            No local SDK build is required for the defaults.
-
-            To test against a locally-built SDK (e.g., while developing the SDK
-            itself), copy .mvn/maven.config.example to .mvn/maven.config and set
-            the per-property overrides there. That file is git-ignored.
+            Versions match the SDK revision pinned by the build script.
+            Use that script's isolated repository for subsequent Maven commands.
+            Older released SDK cursor signatures are not supported by these sources.
         -->
-        <multiclouddb-api.version>0.1.0-beta.2</multiclouddb-api.version>
-        <multiclouddb-provider-cosmos.version>0.1.0-beta.2</multiclouddb-provider-cosmos.version>
-        <multiclouddb-provider-dynamo.version>0.1.0-beta.2</multiclouddb-provider-dynamo.version>
-        <multiclouddb-provider-spanner.version>0.1.0-beta.1</multiclouddb-provider-spanner.version>
+        <multiclouddb-api.version>0.1.0-beta.2-SNAPSHOT</multiclouddb-api.version>
+        <multiclouddb-provider-cosmos.version>0.1.0-beta.2-SNAPSHOT</multiclouddb-provider-cosmos.version>
+        <multiclouddb-provider-dynamo.version>0.1.0-beta.2-SNAPSHOT</multiclouddb-provider-dynamo.version>
+        <multiclouddb-provider-spanner.version>0.1.0-beta.1-SNAPSHOT</multiclouddb-provider-spanner.version>
 
         <!-- Third-party dependency versions -->
-        <jackson.version>2.18.6</jackson.version>
+        <jackson.version>2.18.9</jackson.version>
         <slf4j.version>2.0.12</slf4j.version>
         <logback.version>1.5.25</logback.version>
         <!-- 4.81.0+ is required for the change feed "All Versions and Deletes" pull model. -->
-        <azure-cosmos.version>4.81.0</azure-cosmos.version>
+        <azure-cosmos.version>4.82.0</azure-cosmos.version>
         <aws-sdk.version>2.34.0</aws-sdk.version>
     </properties>
 
     <dependencies>
 
         <!-- ============================================================
-             Multicloud DB SDK — resolved from Maven Central by default.
-             Override versions for local SDK builds via .mvn/maven.config
-             (see .mvn/maven.config.example).
+             Multicloud DB SDK — installed from the pinned source by the build script.
              ============================================================ -->
         <dependency>
             <groupId>com.microsoft.multiclouddb</groupId>
@@ -141,6 +135,48 @@
         </dependency>
 
     </dependencies>
+
+    <profiles>
+        <profile>
+            <id>serialization-pr</id>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
+            <dependencyManagement>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.fasterxml.jackson</groupId>
+                        <artifactId>jackson-bom</artifactId>
+                        <version>${jackson.version}</version>
+                        <type>pom</type>
+                        <scope>import</scope>
+                    </dependency>
+                </dependencies>
+            </dependencyManagement>
+            <dependencies>
+                <dependency>
+                    <groupId>com.fasterxml.jackson.datatype</groupId>
+                    <artifactId>jackson-datatype-jsr310</artifactId>
+                    <version>${jackson.version}</version>
+                </dependency>
+            </dependencies>
+            <build>
+                <!-- Never package the existing samples' local credential configs. -->
+                <resources>
+                    <resource>
+                        <directory>src/main/resources/serialization</directory>
+                        <includes><include>logback.xml</include></includes>
+                    </resource>
+                    <resource>
+                        <directory>src/main/resources</directory>
+                        <includes>
+                            <include>static/**</include>
+                        </includes>
+                    </resource>
+                </resources>
+            </build>
+        </profile>
+    </profiles>
 
     <build>
         <plugins>

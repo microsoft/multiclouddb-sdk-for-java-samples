@@ -1,7 +1,9 @@
 # Local Maven CLI overrides (template).
 #
-# By default this project pulls the Multicloud DB SDK from Maven Central
-# at the version pinned in pom.xml. To test against a locally-built SDK
+# This branch uses the pinned prerelease SDK, not the older released cursor API.
+# Use scripts/build-serialization-sample.ps1 for the supported reproducible build.
+# That script rejects .mvn/maven.config. The template below is only for a
+# separately reviewed SDK-development experiment against a compatible local SDK
 # (e.g., while developing the SDK itself in multiclouddb-sdk-for-java):
 #
 #   1. Build & install the SDK locally:

@@ -1,5 +1,12 @@
 # Multicloud DB SDK — Change Feed Samples
 
+> **Serialization PR migration:** use the pinned build and
+> [manual feed smoke guide](README-serialization.md#existing-apps-migration-and-manual-verification).
+> Legacy snippets below target the published SDK. With the PR SDK, omit
+> `multiclouddb.connection.connectionMode` (now rejected); shipped examples already
+> omit it. Cursor serialization callbacks are application-owned, and offline cursor
+> checks do not prove native feed delivery or retention behavior.
+
 Command-line samples that demonstrate the Multicloud DB SDK's **pull-mode
 change feed** on Azure Cosmos DB and Amazon DynamoDB.
 
@@ -116,10 +123,10 @@ $env:PATH      = "$env:JAVA_HOME\bin;$env:PATH"
 java -version   # should say 17.x
 ```
 
-> **SDK dependencies** are pulled from Maven Central by default — no separate
-> SDK build step is required. To test against a locally-built SDK, see
-> [`../README.md#sdk-version`](README.md#sdk-version) for the
-> `.mvn/maven.config` override workflow.
+> **SDK dependencies:** this branch requires the pinned prerelease build described
+> in [SDK Version](README.md#sdk-version), not the older released cursor API.
+> Use the isolated Maven repository for the commands below and keep account
+> properties external on the runtime classpath as shown in the pinned guide.
 
 ---
 
@@ -1245,7 +1252,7 @@ the [Todo App README's SSL section](README-todo-app.md#5-ssl-certificate-trust)
 for the full walk-through.
 
 ### `Could not find artifact com.microsoft.multiclouddb:multiclouddb-api:jar:<version>`
-You likely have a stale `.mvn/maven.config` left over from local SDK testing.
-Either delete `.mvn/maven.config` (defaults will resolve `0.1.0-beta.2` from
-Maven Central) or update the override to a version actually installed in your
-`~/.m2`. See [`../README.md#sdk-version`](README.md#sdk-version).
+Run the pinned build script and select its isolated Maven repository for subsequent
+Maven commands. The required SNAPSHOT artifacts are installed by that script,
+not resolved as older releases from Maven Central. Remove stale local overrides
+before running it. See [SDK Version](README.md#sdk-version).
